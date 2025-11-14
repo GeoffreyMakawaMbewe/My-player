@@ -27,8 +27,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,12 +41,51 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import com.exponenttechnologies.myplayer.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun PlayerScreen(playerViewModel: PlayerViewModel) {
     val player by playerViewModel.player.collectAsState()
-    val currentSong = player?.currentMediaItem
+
+    var isPlaying by remember { mutableStateOf(player?.isPlaying ?: false) }
+    var currentPosition by remember { mutableStateOf(player?.currentPosition ?: 0L) }
+    var totalDuration by remember { mutableStateOf(player?.duration?.coerceAtLeast(0L) ?: 0L) }
+    var currentMediaItem by remember { mutableStateOf(player?.currentMediaItem) }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlayingValue: Boolean) {
+                isPlaying = isPlayingValue
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                currentMediaItem = mediaItem
+                totalDuration = 0L
+                currentPosition = 0L
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    totalDuration = player?.duration?.coerceAtLeast(0L) ?: 0L
+                }
+            }
+        }
+        player?.addListener(listener)
+
+        onDispose {
+            player?.removeListener(listener)
+        }
+    }
+
+    LaunchedEffect(isPlaying) {
+        while (isPlaying) {
+            currentPosition = player?.currentPosition ?: 0L
+            delay(1000)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -61,17 +105,30 @@ fun PlayerScreen(playerViewModel: PlayerViewModel) {
             Icon(Icons.Default.MusicNote, contentDescription = "Album Art", modifier = Modifier.size(100.dp), tint = Color.White)
         }
         Spacer(modifier = Modifier.height(32.dp))
-        Text(text = currentSong?.mediaMetadata?.title?.toString() ?: "Unknown Title", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(text = currentSong?.mediaMetadata?.artist?.toString() ?: "Unknown Artist", fontSize = 16.sp, color = Color.Gray)
+        Text(text = currentMediaItem?.mediaMetadata?.title?.toString() ?: "Unknown Title", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+        Text(text = currentMediaItem?.mediaMetadata?.artist?.toString() ?: "Unknown Artist", fontSize = 16.sp, color = Color.Gray)
         Spacer(modifier = Modifier.height(16.dp))
-        Slider(value = 0.5f, onValueChange = { /* TODO */ })
+        if (totalDuration > 0) {
+            Slider(
+                value = currentPosition.toFloat(),
+                valueRange = 0f..totalDuration.toFloat(),
+                onValueChange = { newPosition ->
+                    currentPosition = newPosition.toLong()
+                },
+                onValueChangeFinished = {
+                    player?.seekTo(currentPosition)
+                }
+            )
+        } else {
+            Slider(value = 0f, onValueChange = {}) // Show disabled slider if no duration
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "1:45")
-            Text(text = "3:30")
+            Text(text = formatTime(currentPosition), color = MaterialTheme.colorScheme.onBackground)
+            Text(text = formatTime(totalDuration), color = MaterialTheme.colorScheme.onBackground)
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(
@@ -80,23 +137,24 @@ fun PlayerScreen(playerViewModel: PlayerViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { /* TODO */ }) {
-                Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onBackground)
             }
             IconButton(onClick = { player?.seekToPrevious() }) {
-                Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(48.dp))
+                Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onBackground)
             }
-            IconButton(onClick = { if (player?.isPlaying == true) player?.pause() else player?.play() }) {
+            IconButton(onClick = { if (isPlaying) player?.pause() else player?.play() }) {
                 Icon(
-                    imageVector = if (player?.isPlaying == true) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = "Play/Pause",
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             IconButton(onClick = { player?.seekToNext() }) {
-                Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(48.dp))
+                Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onBackground)
             }
             IconButton(onClick = { /* TODO */ }) {
-                Icon(Icons.Default.Repeat, contentDescription = "Repeat", modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Repeat, contentDescription = "Repeat", modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onBackground)
             }
         }
          Spacer(modifier = Modifier.height(32.dp))
@@ -106,11 +164,18 @@ fun PlayerScreen(playerViewModel: PlayerViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { /* TODO */ }) {
-                Icon(Icons.Default.FavoriteBorder, contentDescription = "Favorite")
+                Icon(Icons.Default.FavoriteBorder, contentDescription = "Favorite", tint = MaterialTheme.colorScheme.onBackground)
             }
             IconButton(onClick = { /* TODO */ }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More Options")
+                Icon(Icons.Default.MoreVert, contentDescription = "More Options", tint = MaterialTheme.colorScheme.onBackground)
             }
         }
     }
+}
+
+private fun formatTime(timeMillis: Long): String {
+    val totalSeconds = timeMillis / 1000
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return String.format("%02d:%02d", minutes, seconds)
 }

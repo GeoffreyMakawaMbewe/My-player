@@ -148,7 +148,7 @@ fun MainScreen(playerViewModel: PlayerViewModel) {
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding)) {
                 NavHost(navController = navController, startDestination = "songs") {
-                    composable("songs") { SongsScreen(musicRepository, playerViewModel) }
+                    composable("songs") { SongsScreen(musicRepository, playerViewModel, navController) }
                     composable("artists") { ArtistsScreen(musicRepository) }
                     composable("albums") { AlbumsScreen(musicRepository, navController) }
                     composable("player") { PlayerScreen(playerViewModel) }
