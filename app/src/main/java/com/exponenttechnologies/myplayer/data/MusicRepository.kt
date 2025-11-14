@@ -23,9 +23,17 @@ class MusicRepository {
         }
     }
 
+    fun getArtistByName(name: String): Artist? {
+        return getArtists().find { it.name == name }
+    }
+
     fun getAlbums(): List<Album> {
         return songs.groupBy { it.album }.map { (albumName, songs) ->
             Album(albumName, songs.first().artist, songs, null)
         }
+    }
+
+    fun getAlbumByName(name: String): Album? {
+        return getAlbums().find { it.name == name }
     }
 }

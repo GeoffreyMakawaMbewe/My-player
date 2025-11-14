@@ -45,12 +45,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.exponenttechnologies.myplayer.data.MusicRepository
 import com.exponenttechnologies.myplayer.ui.composables.NowPlayingBar
+import com.exponenttechnologies.myplayer.ui.screens.AlbumDetailScreen
 import com.exponenttechnologies.myplayer.ui.screens.AlbumsScreen
+import com.exponenttechnologies.myplayer.ui.screens.ArtistDetailScreen
 import com.exponenttechnologies.myplayer.ui.screens.ArtistsScreen
 import com.exponenttechnologies.myplayer.ui.screens.PlayerScreen
 import com.exponenttechnologies.myplayer.ui.screens.SongsScreen
@@ -160,9 +164,31 @@ fun MainScreen(playerViewModel: PlayerViewModel) {
             Box(modifier = Modifier.padding(innerPadding)) {
                 NavHost(navController = navController, startDestination = "songs") {
                     composable("songs") { SongsScreen(musicRepository, playerViewModel, navController) }
-                    composable("artists") { ArtistsScreen(musicRepository) }
+                    composable("artists") { ArtistsScreen(musicRepository, navController) }
                     composable("albums") { AlbumsScreen(musicRepository, navController) }
                     composable("player") { PlayerScreen(playerViewModel) }
+                    composable(
+                        "album/{albumName}", 
+                        arguments = listOf(navArgument("albumName") { type = NavType.StringType })
+                    ) {
+                        AlbumDetailScreen(
+                            albumName = it.arguments?.getString("albumName") ?: "",
+                            musicRepository = musicRepository,
+                            playerViewModel = playerViewModel,
+                            navController = navController
+                        )
+                    }
+                     composable(
+                        "artist/{artistName}", 
+                        arguments = listOf(navArgument("artistName") { type = NavType.StringType })
+                    ) {
+                        ArtistDetailScreen(
+                            artistName = it.arguments?.getString("artistName") ?: "",
+                            musicRepository = musicRepository,
+                            playerViewModel = playerViewModel,
+                            navController = navController
+                        )
+                    }
                 }
             }
         }

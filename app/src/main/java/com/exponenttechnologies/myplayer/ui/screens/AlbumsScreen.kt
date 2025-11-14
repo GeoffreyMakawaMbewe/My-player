@@ -12,7 +12,9 @@ fun AlbumsScreen(musicRepository: MusicRepository, navController: NavController)
     val albums = musicRepository.getAlbums()
     LazyColumn {
         items(albums) { album ->
-            AlbumListItem(album = album, onClick = { /* TODO: Navigate to album details */ })
+            AlbumListItem(album = album) {
+                navController.navigate("album/${album.name}")
+            }
         }
     }
 }
