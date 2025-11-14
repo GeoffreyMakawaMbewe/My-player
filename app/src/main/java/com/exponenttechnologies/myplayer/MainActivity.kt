@@ -35,6 +35,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.exponenttechnologies.myplayer.data.MusicRepository
+import com.exponenttechnologies.myplayer.ui.composables.NowPlayingBar
 import com.exponenttechnologies.myplayer.ui.screens.AlbumsScreen
 import com.exponenttechnologies.myplayer.ui.screens.ArtistsScreen
 import com.exponenttechnologies.myplayer.ui.screens.PlayerScreen
@@ -77,6 +80,7 @@ fun MainScreen(playerViewModel: PlayerViewModel) {
     val scope = rememberCoroutineScope()
     val musicRepository = MusicRepository()
     val context = LocalContext.current
+    val player by playerViewModel.player.collectAsState()
 
     LaunchedEffect(Unit) {
         playerViewModel.connect(context)
@@ -143,6 +147,13 @@ fun MainScreen(playerViewModel: PlayerViewModel) {
                         }
                     }
                 )
+            },
+            bottomBar = {
+                if (player?.currentMediaItem != null) {
+                    NowPlayingBar(player = player) {
+                        navController.navigate("player")
+                    }
+                }
             },
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
